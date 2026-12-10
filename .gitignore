@@ -1,0 +1,16 @@
+# Terraform (el .terraform.lock.hcl SÍ se commitea)
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+build/
+
+# Secretos y entorno local
+.env
+*.pem
+
+# Python / Ansible
+__pycache__/
+*.pyc
+.ansible/
+*.retry
