@@ -19,3 +19,22 @@ module "api" {
   user_pool_arn = module.authentication.user_pool_arn
   lambdas_dir   = abspath("${path.root}/../../../backend/lambdas")
 }
+module "security" {
+  source      = "../../modules/security"
+  name_prefix = local.name_prefix
+
+  providers = {
+    aws.us_east_1 = aws.us_east_1
+  }
+}
+
+module "frontend" {
+  source              = "../../modules/frontend"
+  name_prefix         = local.name_prefix
+  api_domain          = module.api.api_domain
+  api_stage           = module.api.stage_name
+  web_acl_arn         = module.security.web_acl_arn
+  region              = var.aws_region
+  user_pool_id        = module.authentication.user_pool_id
+  user_pool_client_id = module.authentication.user_pool_client_id
+}
