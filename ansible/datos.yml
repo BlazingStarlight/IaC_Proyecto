@@ -1,0 +1,102 @@
+---
+- name: Datos iniciales (sucursales y usuarios)
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Leer outputs de Terraform
+      ansible.builtin.command: terraform -chdir={{ tf_dir }} output -json
+      register: tf_raw
+      changed_when: false
+
+    - name: Guardar outputs
+      ansible.builtin.set_fact:
+        tf: "{{ tf_raw.stdout | from_json }}"
+
+    - name: Comprobar la contraseña inicial
+      ansible.builtin.assert:
+        that:
+          - "lookup('env', 'FARGOS_PASSWORD') | length >= 8"
+        fail_msg: "Define FARGOS_PASSWORD (minimo 8 caracteres, con mayuscula, minuscula y numero)"
+        quiet: true
+
+    - name: Cargar sucursales
+      ansible.builtin.command:
+        argv:
+          - aws
+          - dynamodb
+          - put-item
+          - --table-name
+          - "{{ tf.tabla_dynamodb.value }}"
+          - --item
+          - "{{ item_json }}"
+          - --condition-expression
+          - attribute_not_exists(PK)
+      vars:
+        item_json: >-
+          {{ {'PK': {'S': 'SUCURSAL#' ~ item.id}, 'SK': {'S': 'META'},
+              'GSI1PK': {'S': 'SUCURSAL'}, 'GSI1SK': {'S': 'SUCURSAL#' ~ item.id},
+              'id': {'S': item.id}, 'nombre': {'S': item.nombre},
+              'direccion': {'S': item.direccion}} | to_json }}
+      loop: "{{ sucursales }}"
+      loop_control:
+        label: "{{ item.id }}"
+      register: sucursal
+      failed_when: sucursal.rc != 0 and 'ConditionalCheckFailedException' not in sucursal.stderr
+      changed_when: sucursal.rc == 0
+
+    - name: Crear usuarios
+      ansible.builtin.command:
+        argv:
+          - aws
+          - cognito-idp
+          - admin-create-user
+          - --user-pool-id
+          - "{{ tf.user_pool_id.value }}"
+          - --username
+          - "{{ item.email }}"
+          - --user-attributes
+          - "Name=email,Value={{ item.email }}"
+          - "Name=email_verified,Value=true"
+          - --message-action
+          - SUPPRESS
+      loop: "{{ usuarios }}"
+      loop_control:
+        label: "{{ item.email }}"
+      register: creado
+      failed_when: creado.rc != 0 and 'UsernameExistsException' not in creado.stderr
+      changed_when: creado.rc == 0
+
+    - name: Fijar contraseña inicial (solo usuarios nuevos)
+      ansible.builtin.command:
+        argv:
+          - aws
+          - cognito-idp
+          - admin-set-user-password
+          - --user-pool-id
+          - "{{ tf.user_pool_id.value }}"
+          - --username
+          - "{{ item.item.email }}"
+          - --password
+          - "{{ lookup('env', 'FARGOS_PASSWORD') }}"
+          - --permanent
+      loop: "{{ creado.results | selectattr('changed') | list }}"
+      loop_control:
+        label: "{{ item.item.email }}"
+      no_log: true
+
+    - name: Asignar grupo
+      ansible.builtin.command:
+        argv:
+          - aws
+          - cognito-idp
+          - admin-add-user-to-group
+          - --user-pool-id
+          - "{{ tf.user_pool_id.value }}"
+          - --username
+          - "{{ item.email }}"
+          - --group-name
+          - "{{ item.grupo }}"
+      loop: "{{ usuarios }}"
+      loop_control:
+        label: "{{ item.email }}"
+      changed_when: false

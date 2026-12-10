@@ -1,0 +1,12 @@
+---
+repo_dir: /workspace
+tf_dir: /workspace/infra/envs/dev
+
+sucursales:
+  - { id: "S01", nombre: "Sucursal 1", direccion: "Por definir" }
+  - { id: "S02", nombre: "Sucursal 2", direccion: "Por definir" }
+
+usuarios:
+  - { email: "gerente@fargos.test", grupo: "gerente" }
+  - { email: "administrador@fargos.test", grupo: "administrador" }
+  - { email: "empleado@fargos.test", grupo: "empleado" }

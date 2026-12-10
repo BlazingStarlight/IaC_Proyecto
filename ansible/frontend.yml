@@ -1,0 +1,42 @@
+---
+- name: Publicar el frontend
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Leer outputs de Terraform
+      ansible.builtin.command: terraform -chdir={{ tf_dir }} output -json
+      register: tf_raw
+      changed_when: false
+
+    - name: Guardar outputs
+      ansible.builtin.set_fact:
+        tf: "{{ tf_raw.stdout | from_json }}"
+
+    - name: Sincronizar archivos con S3
+      ansible.builtin.command:
+        argv:
+          - aws
+          - s3
+          - sync
+          - "{{ repo_dir }}/frontend"
+          - "s3://{{ tf.frontend_bucket.value }}"
+          - --exclude
+          - config.js
+          - --exclude
+          - .gitkeep
+          - --delete
+      register: sync
+      changed_when: "'upload:' in sync.stdout or 'delete:' in sync.stdout"
+
+    - name: Invalidar la caché de CloudFront
+      ansible.builtin.command:
+        argv:
+          - aws
+          - cloudfront
+          - create-invalidation
+          - --distribution-id
+          - "{{ tf.cloudfront_distribution_id.value }}"
+          - --paths
+          - /index.html
+          - /config.js
+      when: sync.changed
