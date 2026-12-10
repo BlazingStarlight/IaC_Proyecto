@@ -22,3 +22,6 @@ output "frontend_bucket" {
 output "cloudfront_distribution_id" {
   value = module.frontend.distribution_id
 }
+output "reports_bucket" {
+  value = module.api.reports_bucket
+}

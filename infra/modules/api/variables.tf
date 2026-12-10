@@ -22,3 +22,7 @@ variable "stage_name" {
   type    = string
   default = "v1"
 }
+variable "report_schedule" {
+  type    = string
+  default = "cron(30 5 * * ? *)" # 05:30 UTC = 00:30 hora de Lima
+}

@@ -5,6 +5,7 @@ locals {
   funciones = {
     productos = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:Query"]
     pedidos   = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:Query", "dynamodb:ConditionCheckItem"]
+    informes  = ["dynamodb:Query"]
   }
 
   # ruta /api/<clave>  ->  Lambda que la atiende
@@ -13,6 +14,7 @@ locals {
     sucursales = "productos"
     inventario = "productos"
     pedidos    = "pedidos"
+    informes   = "informes"
   }
 
   # cada ruta expone /api/<x> y /api/<x>/{proxy+}
@@ -86,13 +88,14 @@ resource "aws_lambda_function" "fn" {
   memory_size      = 256
   publish          = true
 
-  environment {
+    environment {
     variables = {
-      TABLE_NAME = var.table_name
+      TABLE_NAME     = var.table_name
+      REPORTS_BUCKET = aws_s3_bucket.informes.id
     }
   }
 
-  depends_on = [aws_iam_role_policy_attachment.logs]
+    depends_on = [aws_iam_role_policy_attachment.logs, aws_cloudwatch_log_group.lambda]
 }
 
 resource "aws_lambda_alias" "live" {
