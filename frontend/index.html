@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fargo's Minimarkets</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; }
+    input, button { padding: .5rem; margin: .25rem 0; width: 100%; box-sizing: border-box; }
+    pre { background: #f3f3f3; padding: 1rem; overflow: auto; }
+  </style>
+  <script src="config.js"></script>
+</head>
+<body>
+  <h1>Fargo's Minimarkets</h1>
+
+  <section id="login">
+    <h2>Iniciar sesión</h2>
+    <input id="email" type="email" placeholder="Correo">
+    <input id="password" type="password" placeholder="Contraseña">
+    <button id="btnLogin">Entrar</button>
+  </section>
+
+  <section id="app" hidden>
+    <p>Sesión iniciada.</p>
+    <button id="btnProductos">Listar productos</button>
+    <button id="btnSucursales">Listar sucursales</button>
+    <button id="btnSalir">Salir</button>
+    <pre id="salida"></pre>
+  </section>
+
+  <script>
+    let idToken = null;
+    const $ = (id) => document.getElementById(id);
+
+    async function login() {
+      const r = await fetch(`https://cognito-idp.${APP_CONFIG.region}.amazonaws.com/`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-amz-json-1.1",
+          "X-Amz-Target": "AWSCognitoIdentityProviderService.InitiateAuth"
+        },
+        body: JSON.stringify({
+          AuthFlow: "USER_PASSWORD_AUTH",
+          ClientId: APP_CONFIG.clientId,
+          AuthParameters: { USERNAME: $("email").value, PASSWORD: $("password").value }
+        })
+      });
+      const data = await r.json();
+      if (!data.AuthenticationResult) {
+        alert(data.message || "No se pudo iniciar sesión");
+        return;
+      }
+      idToken = data.AuthenticationResult.IdToken;
+      $("login").hidden = true;
+      $("app").hidden = false;
+    }
+
+    async function llamar(ruta) {
+      const r = await fetch(ruta, { headers: { Authorization: idToken } });
+      const texto = await r.text();
+      let mostrado = texto;
+      try { mostrado = JSON.stringify(JSON.parse(texto), null, 2); } catch (e) {}
+      $("salida").textContent = "HTTP " + r.status + "\n" + mostrado;
+    }
+
+    $("btnLogin").onclick = login;
+    $("btnProductos").onclick = () => llamar("/api/productos");
+    $("btnSucursales").onclick = () => llamar("/api/sucursales");
+    $("btnSalir").onclick = () => { idToken = null; $("app").hidden = true; $("login").hidden = false; };
+  </script>
+</body>
+</html>
