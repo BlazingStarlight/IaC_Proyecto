@@ -12,3 +12,7 @@ variable "project" {
   type    = string
   default = "fargos"
 }
+variable "alert_email" {
+  type    = string
+  default = ""
+}

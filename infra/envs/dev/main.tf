@@ -38,3 +38,12 @@ module "frontend" {
   user_pool_id        = module.authentication.user_pool_id
   user_pool_client_id = module.authentication.user_pool_client_id
 }
+module "monitoring" {
+  source         = "../../modules/monitoring"
+  name_prefix    = local.name_prefix
+  function_names = module.api.function_names
+  rest_api_name  = module.api.rest_api_name
+  stage_name     = module.api.stage_name
+  table_name     = module.database.table_name
+  alert_email    = var.alert_email
+}
