@@ -1,0 +1,12 @@
+services:
+  toolbox:
+    build:
+      context: ./docker
+    image: fargos-toolbox:1.0
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+      - ~/.aws:/root/.aws
+    environment:
+      AWS_REGION: us-east-1
+      AWS_DEFAULT_REGION: us-east-1

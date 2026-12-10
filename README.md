@@ -14,3 +14,11 @@ Herramientas: Terraform (despliegue), Docker (entorno consistente), Ansible (con
 - `ansible/`: playbooks de configuración
 - `docker/`: imagen con todas las herramientas
 - `.github/workflows/`: pipeline
+
+## COMANDOS:
+
+- Docker:
+`docker compose build`
+`docker compose run --rm toolbox terraform -version`
+`docker compose run --rm toolbox ansible --version`
+`docker compose run --rm toolbox aws --version`
