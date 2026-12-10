@@ -7,3 +7,7 @@ module "database" {
   name_prefix           = local.name_prefix
   backup_retention_days = 30
 }
+module "authentication" {
+  source      = "../../modules/authentication"
+  name_prefix = local.name_prefix
+}
